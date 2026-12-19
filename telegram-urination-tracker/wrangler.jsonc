@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "personal-urination-tracker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": false },
+  "vars": { "DEFAULT_TIMEZONE": "Asia/Kolkata" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "urination-tracker",
+      "database_id": "fd9185a9-f127-4da3-b18b-a9191978d56d",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "triggers": { "crons": ["* * * * *"] },
+}

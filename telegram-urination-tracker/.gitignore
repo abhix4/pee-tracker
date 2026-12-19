@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Local Cloudflare state, databases and credentials
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example
+
+# Build and test output
+dist/
+coverage/
+.vitest/
+*.tsbuildinfo
+
+# Logs
+*.log
+
+# Editor and operating system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
