@@ -37,7 +37,7 @@ export async function handle(env: Env, update: Update, now = Date.now()) {
     ? env.DEFAULT_TIMEZONE
     : "Asia/Kolkata";
   await env.DB.prepare(
-    "INSERT OR IGNORE INTO users(id,telegram_user_id,telegram_chat_id,timezone,created_at) VALUES (?,?,?,?,?)",
+    "INSERT OR IGNORE INTO users(id,telegram_user_id,telegram_chat_id,timezone,created_at,daily_report_time) VALUES (?,?,?,?,?,'06:00')",
   )
     .bind(id, id, chat, zone, now)
     .run();
@@ -195,7 +195,7 @@ export async function handle(env: Env, update: Update, now = Date.now()) {
         .join("\n") || "No records.");
     markup = historyKeyboard;
   } else if (text === "⚙️ Settings") {
-    reply = `Timezone: ${u.timezone}\nDaily report: ${u.dailyReportEnabled ? u.dailyReportTime : "off"}\n\n/timezone Asia/Kolkata\n/report 21:00\n/report off`;
+    reply = `Timezone: ${u.timezone}\nDaily report: ${u.dailyReportEnabled ? "06:00 IST" : "off"}\n\n/timezone Asia/Kolkata\n/report on\n/report off`;
     markup = inline([[["Delete all personal data…", "delete:all"]]]);
   } else if (text.startsWith("/timezone ")) {
     const z = text.slice(10).trim();
@@ -212,13 +212,14 @@ export async function handle(env: Env, update: Update, now = Date.now()) {
         id,
       ]);
       reply = "Daily reports disabled.";
-    } else if (/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) {
+    } else if (t === "on" || t === "06:00") {
       add(
         "UPDATE users SET daily_report_enabled=1,daily_report_time=? WHERE id=? AND $fresh",
-        [t, id],
+        ["06:00", id],
       );
-      reply = `Daily reports enabled at ${t} (${u.timezone}).`;
-    } else reply = "Use /report HH:MM (24-hour local time) or /report off.";
+      reply =
+        "Daily reports enabled at 6:00 AM IST, covering the last completed 6 AM–6 AM window.";
+    } else reply = "Reports run at 6:00 AM IST. Use /report on or /report off.";
   } else if (
     text === "/delete" ||
     text === "delete:all" ||

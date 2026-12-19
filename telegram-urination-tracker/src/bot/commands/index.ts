@@ -9,8 +9,8 @@ Commands:
 /stats — statistics
 /water 300 — record water
 /timezone Asia/Kolkata — set IANA timezone
-/report 21:00 — enable daily report at local time
+/report on — enable daily report at 6 AM IST
 /report off — disable reports
 /delete — delete all personal data (confirmation required)
 
-Reports cover midnight through the configured report time. All displayed times use your timezone. Statistics are a personal log and do not provide medical diagnoses.`;
+Reports run once daily at 6 AM IST and cover the last completed 6 AM–6 AM window. All displayed times use your timezone. Statistics are a personal log and do not provide medical diagnoses.`;

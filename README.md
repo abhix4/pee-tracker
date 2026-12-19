@@ -16,20 +16,20 @@ flowchart TD
     Services <-->|Read and write| DB[(Cloudflare D1 / SQLite)]
     Services --> Reply[Telegram HTTP client]
     Reply --> Telegram
-    Cron[Cloudflare Cron Trigger / every minute] --> Scheduled[Complete sessions and send daily reports]
+    Cron[Cloudflare Cron Trigger / daily at 6 AM IST] --> Scheduled[Complete sessions and send daily reports]
     Scheduled <--> DB
     Scheduled --> Reply
 ```
 
-| Component          | Responsibility                                                           |
-| ------------------ | ------------------------------------------------------------------------ |
-| Cloudflare Worker  | Receives webhook requests and scheduled events.                          |
-| Bot handlers       | Interpret messages, commands and inline button actions.                  |
-| Services           | Calculate statistics, manage sessions and send Telegram replies.         |
-| D1 database        | Stores user settings, timestamped logs, sessions and delivery receipts.  |
-| Drizzle ORM        | Defines the database schema and provides typed read queries.             |
-| Atomic SQL batches | Commit changes and their update receipts together to prevent duplicates. |
-| Cron Trigger       | Checks session completion and daily report schedules every minute.       |
+| Component          | Responsibility                                                               |
+| ------------------ | ---------------------------------------------------------------------------- |
+| Cloudflare Worker  | Receives webhook requests and scheduled events.                              |
+| Bot handlers       | Interpret messages, commands and inline button actions.                      |
+| Services           | Calculate statistics, manage sessions and send Telegram replies.             |
+| D1 database        | Stores user settings, timestamped logs, sessions and delivery receipts.      |
+| Drizzle ORM        | Defines the database schema and provides typed read queries.                 |
+| Atomic SQL batches | Commit changes and their update receipts together to prevent duplicates.     |
+| Cron Trigger       | Checks session completion and daily report schedules once daily at 6 AM IST. |
 
 The bot calls Telegram directly over HTTP. There are no bot frameworks, queues, AI integrations or analytics services.
 
@@ -98,7 +98,7 @@ Each entry stores the amount and timestamp. The reply shows visit and water tota
 
 Tap **⏱ Session → Start Session** to monitor the current 6 AM–6 AM window explicitly. Entries already logged within that window are included, even if you start the session later in the day.
 
-Only one session can be active. The bot displays its start, end, elapsed time, remaining time and totals. You can end it manually, or let it complete at the ending 6 AM. The minutely scheduled check sends a summary after completion. Sessions do not automatically restart.
+Only one session can be active. The bot displays its start, end, elapsed time, remaining time and totals. You can end it manually, or let it complete at the ending 6 AM. The daily scheduled check sends a summary after completion. Sessions do not automatically restart.
 
 ### Undo or delete entries
 
@@ -108,10 +108,11 @@ History deletion removes visit logs, water logs and sessions. Full personal-data
 
 ### Daily reports
 
-Send `/report 21:00` to enable a daily report at 9 PM in your timezone, or `/report off` to disable it. Reports are off by default.
+Send `/report on` to enable a daily report at **6 AM IST**, or `/report off` to disable it. Reports are off by default. Custom report times are not supported.
 
-The scheduler checks every minute and sends at most one report per local date, at or after the configured time. Daily reports cover **midnight through delivery time**; the main tracking count uses the separate **6 AM–6 AM window**. Reports include visit count, water total, average interval, and first and last visit times.
+The Cron Trigger uses `30 0 * * *`: once daily at 00:30 UTC, which is 6 AM IST. It completes sessions and sends enabled reports, with at most one report per completed window. Reports cover the **last completed 6 AM–6 AM window**, including visit count, water total, average interval, and first and last visit times. An entry exactly at the ending 6 AM belongs to the next report.
 
+The schedule stays fixed at 6 AM IST even if you change the display timezone. Window boundaries use the configured timezone; in another timezone, scheduled completion and reporting occur at the next daily run after the window ends. Incoming messages also complete expired sessions.
 Notification claims are stored before sending, which prevents repeated delivery attempts when scheduled executions retry. If Telegram fails after a claim is stored, that notification may be missed; the underlying logs remain available in Statistics and History. A recorded entry also remains saved if its confirmation reply fails.
 
 ## Telegram controls
@@ -133,7 +134,7 @@ Notification claims are stored before sending, which prevents repeated delivery 
 | `/stats`                 | Display statistics.                                    |
 | `/water 300`             | Record 300 ml of water.                                |
 | `/timezone Asia/Kolkata` | Change the display and tracking timezone.              |
-| `/report 21:00`          | Enable the daily report at a local time.               |
+| `/report on`             | Enable the daily report at 6 AM IST.                   |
 | `/report off`            | Disable daily reports.                                 |
 | `/delete`                | Request full personal-data deletion with confirmation. |
 

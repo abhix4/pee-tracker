@@ -184,13 +184,39 @@ describe("bot with real local D1", () => {
         .status,
     ).toBe("ended");
   });
+  it("reports the completed 6 AM window and rejects custom report times", async () => {
+    const end = Date.parse("2026-12-20T00:30:00Z");
+    await handle(env, update(1, "/report 21:00"), now);
+    expect(
+      (await env.DB.prepare("SELECT daily_report_enabled FROM users").first())!
+        .daily_report_enabled,
+    ).toBe(0);
+    await handle(env, update(2, "/report on"), now);
+    await handle(env, update(3, "/pee"), end - DAY - 1);
+    await handle(env, update(4, "/pee"), end - DAY);
+    await handle(env, update(5, "/pee"), end - 1);
+    await handle(env, update(6, "/pee"), end);
+    await scheduled(env, end);
+    const messages = vi
+      .mocked(fetch)
+      .mock.calls.map(([, options]) => JSON.parse(String(options!.body)).text)
+      .filter(Boolean);
+    expect(messages.at(-1)).toContain(
+      "2026-12-19 06:00 → 2026-12-20 06:00\nVisits: 2",
+    );
+    await scheduled(env, end + 60000);
+    expect(await count("notifications")).toBe(1);
+    await handle(env, update(7, "/report off"), end + 1);
+    await scheduled(env, end + DAY);
+    expect(await count("notifications")).toBe(1);
+  });
   it("deduplicates daily reports even with overlapping cron runs", async () => {
-    await handle(env, update(1, "/report 15:00"), now);
+    await handle(env, update(1, "/report on"), now);
     await Promise.all([scheduled(env, now), scheduled(env, now)]);
     expect(await count("notifications")).toBe(1);
   });
   it("does not resend notifications after Telegram failure", async () => {
-    await handle(env, update(1, "/report 15:00"), now);
+    await handle(env, update(1, "/report on"), now);
     vi.mocked(fetch).mockRejectedValueOnce(new Error("network"));
     await expect(scheduled(env, now)).rejects.toThrow();
     await scheduled(env, now + 60000);

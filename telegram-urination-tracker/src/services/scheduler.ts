@@ -1,6 +1,6 @@
 import type { Env } from "../types";
 import { user } from "../db/queries";
-import { DAY, dateKey, clock, midnight, shiftDate, stamp } from "../utils/time";
+import { DAY, dateKey, sessionWindow, stamp } from "../utils/time";
 import { summary } from "./statistics";
 import { send } from "./telegram";
 export async function notifyOnce(
@@ -48,21 +48,23 @@ export async function completeSessions(env: Env, now: number) {
 export async function scheduled(env: Env, now: number) {
   await completeSessions(env, now);
   const u = await user(env.DB);
-  if (!u || !u.dailyReportEnabled || clock(now, u.timezone) < u.dailyReportTime)
-    return;
-  const date = dateKey(now, u.timezone);
+  if (!u || !u.dailyReportEnabled) return;
+  // Report the last completed local 6 AM window, excluding the new window.
+  const end = sessionWindow(now, u.timezone).start;
+  const start = sessionWindow(end - 1, u.timezone).start;
+  const date = dateKey(start, u.timezone);
   await notifyOnce(
     env,
-    `daily:${date}`,
+    `daily6:${date}`,
     u.id,
     u.telegramChatId,
-    `📅 Daily report · ${date} (${u.timezone})\n${await summary(env.DB, u.id, midnight(date, u.timezone), now + 1, u.timezone)}`,
+    `📅 Daily report · 6 AM–6 AM (${u.timezone})\n${stamp(start, u.timezone)} → ${stamp(end, u.timezone)}\n${await summary(env.DB, u.id, start, end, u.timezone)}`,
     now,
   );
   await env.DB.batch([
     env.DB.prepare("DELETE FROM confirmations WHERE expires_at < ?").bind(now),
     env.DB.prepare(
-      "DELETE FROM notifications WHERE key LIKE 'daily:%' AND claimed_at < ?",
+      "DELETE FROM notifications WHERE key LIKE 'daily%:%' AND claimed_at < ?",
     ).bind(now - 90 * DAY),
   ]);
 }

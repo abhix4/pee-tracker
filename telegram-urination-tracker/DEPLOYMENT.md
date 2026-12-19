@@ -25,3 +25,7 @@ Deployed version `60d60dfe-3b52-48b7-9b9f-1e9dee291df8`. Sessions now use the cu
 ## Automatic 6 AM totals (2026-12-19)
 
 Deployed version `20d125ba-b3f3-483f-9b88-37fa9a2debf0`. Visit confirmations, water confirmations and Statistics show current 6 AM–6 AM totals even without a session. Fifteen integration tests, type checking and Worker build passed before deployment.
+
+## Daily 6 AM IST schedule (2026-12-19)
+
+Deployed version `be0481ff-e4bb-45fb-8a2e-821d7f12124d`. Cloudflare confirmed Cron Trigger `30 0 * * *` (once daily at 6 AM IST), replacing the minutely trigger. Optional reports are enabled with `/report on`, disabled with `/report off`, and cover the last completed local 6 AM–6 AM window. Custom report times are no longer supported. Existing report opt-in is preserved. Type checking, 16 integration tests and Worker build passed.
